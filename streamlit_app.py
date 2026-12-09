@@ -1,5 +1,9 @@
 """Entry point: `streamlit run streamlit_app.py`."""
 
+from research_assistant import config
+
+config.configure_logging()
+
 import streamlit as st
 
 st.set_page_config(page_title="Research assistant", page_icon=":material/school:", layout="wide")
@@ -21,6 +25,9 @@ page = st.navigation(
         st.Page("app_pages/insights.py", title="Insights", icon=":material/insights:",
                 help="Charts computed from your library: submissions over time, categories, terms, "
                      "topic map, co-author network and citation counts."),
+        st.Page("app_pages/agent.py", title="Agent", icon=":material/smart_toy:",
+                help="Describe a research goal. An orchestrator routes it to a specialist agent that uses "
+                     "the same retrieval, digest, compare and insights tools as the other pages."),
     ],
     position="top",
 )

@@ -1,5 +1,6 @@
 """Paths, model names and limits. Values come from the environment / .env (see env.example)."""
 
+import logging
 import os
 from pathlib import Path
 
@@ -7,6 +8,8 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
+
+VERSION = "1.1.0"
 
 DATA_DIR = Path(os.getenv("RA_DATA_DIR", BASE_DIR / "data"))
 LIBRARY_DIR = DATA_DIR / "library"
@@ -39,10 +42,32 @@ MAX_QUESTION_CHARS = 1000
 MAX_OUTPUT_TOKENS = int(os.getenv("RA_MAX_OUTPUT_TOKENS", "1800"))
 CONTEXT_CHAR_BUDGET = int(os.getenv("RA_CONTEXT_CHARS", "15000"))  # ~3,750 tokens of paper text
 
+# Agent desk (research_assistant/agents.py)
+AGENT_MAX_STEPS = int(os.getenv("RA_AGENT_MAX_STEPS", "6"))
+
 ARXIV_API = "https://export.arxiv.org/api/query"
 ARXIV_MIN_INTERVAL = 3.0  # seconds between API calls, per arXiv's terms of use
-USER_AGENT = "ai-research-assistant/1.0 (academic reading tool; +https://github.com/jangid17/AI-Specialisation-Project)"
+USER_AGENT = (
+    f"ai-research-assistant/{VERSION} "
+    "(academic reading tool; +https://github.com/sohamkkk/arxiv-ai-assistant)"
+)
 HTTP_TIMEOUT = 30
+LOG_LEVEL = os.getenv("RA_LOG_LEVEL", "INFO").upper()
+
+
+def configure_logging() -> None:
+    """Idempotent stderr logging for app + agent traces."""
+    root = logging.getLogger()
+    if getattr(configure_logging, "_done", False):
+        return
+    logging.basicConfig(
+        level=getattr(logging, LOG_LEVEL, logging.INFO),
+        format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+        datefmt="%H:%M:%S",
+    )
+    configure_logging._done = True  # type: ignore[attr-defined]
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 def groq_api_key() -> str | None:

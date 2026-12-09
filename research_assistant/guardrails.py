@@ -113,6 +113,61 @@ def check_input(text: str) -> tuple[str, list[Check]]:
         return text, [first, injection.result(), safety.result()]
 
 
+# Agent / tool boundary ------------------------------------------------------------------------
+
+# Same shapes arxiv_client accepts (new-style and old-style ids).
+_ARXIV_ID = re.compile(r"^(\d{4}\.\d{4,5}|[a-z\-]+(?:\.[A-Za-z]{2})?/\d{7})$", re.IGNORECASE)
+_SECRET = re.compile(
+    r"gsk_[A-Za-z0-9]{8,}|sk-[A-Za-z0-9]{16,}|(?:GROQ(?:_CLOUD)?_API_KEY)\s*[:=]\s*\S+",
+    re.IGNORECASE,
+)
+_MAX_TOOL_STRING = 4000
+
+
+def valid_arxiv_id(arxiv_id: str) -> bool:
+    return bool(arxiv_id and _ARXIV_ID.fullmatch(arxiv_id.strip()))
+
+
+def redact_secrets(text: str) -> str:
+    """Strip API keys from logs, traces and tool observations."""
+    if not text:
+        return text
+    key = config.groq_api_key() or ""
+    if key and key in text:
+        text = text.replace(key, "[REDACTED]")
+    return _SECRET.sub("[REDACTED]", text)
+
+
+def scrub_tool_args(args: dict) -> dict:
+    """Validate arXiv ids and clip oversized strings before a tool runs.
+
+    Raises ValueError on bad ids so the agent loop can surface the error as an observation.
+    """
+    out = dict(args or {})
+    if "arxiv_id" in out and out["arxiv_id"] is not None:
+        aid = str(out["arxiv_id"]).strip()
+        if not valid_arxiv_id(aid):
+            raise ValueError(f"Invalid arXiv id: {aid!r}")
+        out["arxiv_id"] = aid
+    if "arxiv_ids" in out and out["arxiv_ids"] is not None:
+        raw = out["arxiv_ids"]
+        if isinstance(raw, str):
+            raw = [raw]
+        if not isinstance(raw, (list, tuple)):
+            raise ValueError("arxiv_ids must be a list of strings")
+        cleaned = []
+        for item in raw[:5]:
+            aid = str(item).strip()
+            if not valid_arxiv_id(aid):
+                raise ValueError(f"Invalid arXiv id: {aid!r}")
+            cleaned.append(aid)
+        out["arxiv_ids"] = cleaned
+    for key, value in list(out.items()):
+        if isinstance(value, str) and len(value) > _MAX_TOOL_STRING:
+            out[key] = value[:_MAX_TOOL_STRING]
+    return out
+
+
 # Context --------------------------------------------------------------------------------------
 
 def relevance_gate(scores: list[float], threshold: float | None = None) -> Check:

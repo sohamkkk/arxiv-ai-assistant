@@ -1,6 +1,6 @@
-# Contributing to AI Research Assistant
+# Contributing to arXiv AI Assistant
 
-Thank you for your interest in contributing to the AI Research Assistant! This document provides guidelines and information for contributors.
+Thank you for your interest in contributing. This document provides guidelines for contributors.
 
 ## 🤝 How to Contribute
 
@@ -33,8 +33,8 @@ Thank you for your interest in contributing to the AI Research Assistant! This d
 ### Setup Steps
 ```bash
 # Clone your fork
-git clone https://github.com/yourusername/ai-research-assistant.git
-cd ai-research-assistant
+git clone https://github.com/sohamkkk/arxiv-ai-assistant.git
+cd arxiv-ai-assistant
 
 # Install dependencies
 pip install -r requirements.txt
@@ -46,6 +46,9 @@ cp env.example .env
 # Run tests
 python -m pytest -q
 ```
+
+### Agents
+New agent tools belong in `research_assistant/agents.py` as thin wrappers over existing modules (`analysis`, `retrieval`, `arxiv_client`, …). Prefer extending `TOOLS` / `SPECIALISTS` over adding frameworks (LangChain, ADK, etc.). Cover registry behaviour in `tests/test_agents.py`.
 
 ## 📝 Code Style Guidelines
 

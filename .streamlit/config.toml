@@ -43,3 +43,6 @@ dataframeHeaderBackgroundColor = "#262624"
 
 [browser]
 gatherUsageStats = false
+
+[server]
+headless = true

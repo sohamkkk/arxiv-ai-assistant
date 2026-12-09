@@ -138,9 +138,6 @@ logs/
 !LICENSE
 !CONTRIBUTING.md
 
-# Docker
-.dockerignore
-
 # IDE
 .vscode/
 .idea/
